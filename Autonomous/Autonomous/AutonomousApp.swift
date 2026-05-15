@@ -5,7 +5,7 @@ import SwiftData
 struct AutonomousApp: App {
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            SplashView()
         }
         .modelContainer(for: [Car.self, MaintenanceItem.self, MaintenanceRecord.self, Appointment.self])
     }

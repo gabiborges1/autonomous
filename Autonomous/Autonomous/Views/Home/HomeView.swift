@@ -34,7 +34,7 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Text("Olá, \(userName)!")
-                        .font(.title.bold())
+                        .font(.appTitle)
                         .foregroundStyle(.white)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -125,7 +125,7 @@ struct HomeView: View {
                     Image(systemName: "wrench.and.screwdriver.fill")
                         .foregroundStyle(.white.opacity(0.7))
                     Text("Saúde do veículo")
-                        .font(.subheadline.weight(.medium))
+                        .font(.appHeadline)
                         .foregroundStyle(.white)
                     Spacer()
                     Image(systemName: "chevron.down")
@@ -134,7 +134,7 @@ struct HomeView: View {
                 }
 
                 Text("\(Int(car.overallHealthPercent))%")
-                    .font(.title.bold())
+                    .font(.appNumber)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .center)
 
@@ -150,11 +150,11 @@ struct HomeView: View {
             HStack {
                 Spacer()
                 Text(mileageFormatted(car.currentMileage))
-                    .font(.title.bold())
+                    .font(.appNumber)
                     .foregroundStyle(.white)
                 + Text(" km")
-                    .font(.title.bold())
-                    .foregroundStyle(.white.opacity(0.6))
+                    .font(.appNumberSmall)
+                    .foregroundStyle(.white.opacity(0.5))
                 Spacer()
             }
             .overlay(alignment: .trailing) {
