@@ -91,19 +91,32 @@ private struct MaintenanceToggleRow: View {
     let item: MaintenanceItem
     let car: Car
     @Environment(\.modelContext) private var context
+    @State private var showLogService = false
 
     var body: some View {
         HStack {
             Toggle(isOn: Binding(
                 get: { item.isActive },
                 set: { newValue in
-                    item.isActive = newValue
-                    try? context.save()
+                    if newValue {
+                        showLogService = true
+                    } else {
+                        item.isActive = false
+                        try? context.save()
+                    }
                 }
             )) {
-                Text(item.name)
-                    .font(.subheadline)
-                    .foregroundStyle(.white)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name)
+                        .font(.subheadline)
+                        .foregroundStyle(.white)
+
+                    if item.isActive, let date = item.lastDoneDate {
+                        Text("Último: \(date.formatted(.dateTime.day().month().year()))")
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.4))
+                    }
+                }
             }
             .tint(Color.healthGreen)
 
@@ -114,5 +127,123 @@ private struct MaintenanceToggleRow: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 14)
+        .sheet(isPresented: $showLogService) {
+            LogPastServiceView(item: item, car: car, onCancel: {
+                item.isActive = false
+            })
+        }
+    }
+}
+
+private struct LogPastServiceView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
+    let item: MaintenanceItem
+    let car: Car
+    let onCancel: () -> Void
+
+    @State private var lastDate = Date()
+    @State private var lastKm = ""
+    @State private var neverDone = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.appBackground.ignoresSafeArea()
+
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("Quando foi a última vez que você fez\n\(item.name.lowercased())?")
+                        .font(.title3.bold())
+                        .foregroundStyle(.white)
+                        .lineSpacing(4)
+                        .padding(.top, 8)
+
+                    Toggle(isOn: $neverDone) {
+                        Text("Nunca fiz este serviço")
+                            .font(.subheadline)
+                            .foregroundStyle(.white)
+                    }
+                    .tint(Color.healthGreen)
+
+                    if !neverDone {
+                        VStack(alignment: .leading, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Data")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.5))
+
+                                DatePicker("", selection: $lastDate, in: ...Date(), displayedComponents: .date)
+                                    .datePickerStyle(.compact)
+                                    .labelsHidden()
+                                    .colorScheme(.dark)
+                                    .padding()
+                                    .background(Color.appSurface)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Quilometragem")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.5))
+
+                                TextField("", text: $lastKm,
+                                          prompt: Text("Ex: 90000").foregroundStyle(.white.opacity(0.3)))
+                                    .keyboardType(.numberPad)
+                                    .foregroundStyle(.white)
+                                    .padding()
+                                    .background(Color.appSurface)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                        }
+                    }
+
+                    Spacer()
+
+                    Button("Confirmar") {
+                        saveAndActivate()
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.bottom, 8)
+                }
+                .padding(24)
+            }
+            .navigationTitle("Último serviço")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancelar") {
+                        onCancel()
+                        dismiss()
+                    }
+                    .foregroundStyle(.white)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func saveAndActivate() {
+        item.isActive = true
+
+        if neverDone {
+            item.lastDoneDate = nil
+            item.lastDoneKm = nil
+        } else {
+            item.lastDoneDate = lastDate
+            item.lastDoneKm = Double(lastKm)
+
+            let record = MaintenanceRecord(
+                itemName: item.name,
+                date: lastDate,
+                mileage: Double(lastKm) ?? car.currentMileage,
+                isSystemEvent: false
+            )
+            record.car = car
+            car.records.append(record)
+        }
+
+        try? context.save()
+        dismiss()
     }
 }

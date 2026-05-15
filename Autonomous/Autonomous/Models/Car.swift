@@ -10,6 +10,7 @@ class Car {
     var currentMileage: Double
     var dailyKmAverage: Double
     var createdAt: Date
+    @Attribute(.externalStorage) var imageData: Data?
 
     @Relationship(deleteRule: .cascade) var maintenanceItems: [MaintenanceItem] = []
     @Relationship(deleteRule: .cascade) var records: [MaintenanceRecord] = []
