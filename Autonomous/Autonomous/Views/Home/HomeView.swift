@@ -6,6 +6,8 @@ struct HomeView: View {
     @AppStorage("userName") private var userName = "Usuário"
     @State private var showAddVehicle = false
     @State private var showVehicleHealth = false
+    @State private var showUpdateMileage = false
+    @State private var showAddSymptom = false
 
     var currentCar: Car? { cars.first }
 
@@ -57,6 +59,16 @@ struct HomeView: View {
             .sheet(isPresented: $showAddVehicle) {
                 AddVehicleView()
             }
+            .sheet(isPresented: $showUpdateMileage) {
+                if let car = currentCar {
+                    UpdateMileageView(car: car)
+                }
+            }
+            .sheet(isPresented: $showAddSymptom) {
+                if let car = currentCar {
+                    AddSymptomView(car: car)
+                }
+            }
             .navigationDestination(isPresented: $showVehicleHealth) {
                 if let car = currentCar {
                     VehicleHealthView(car: car)
@@ -102,7 +114,7 @@ struct HomeView: View {
             }
             .buttonStyle(OutlinedButtonStyle())
 
-            Button("Adicionar sintoma") {}
+            Button("Adicionar sintoma") { showAddSymptom = true }
                 .buttonStyle(OutlinedButtonStyle())
         }
     }
@@ -135,17 +147,26 @@ struct HomeView: View {
     }
 
     func mileageCard(car: Car) -> some View {
-        HStack {
-            Spacer()
-            Text(mileageFormatted(car.currentMileage))
-                .font(.title.bold())
-                .foregroundStyle(.white)
-            + Text(" km")
-                .font(.title.bold())
-                .foregroundStyle(.white.opacity(0.6))
-            Spacer()
+        Button(action: { showUpdateMileage = true }) {
+            HStack {
+                Spacer()
+                Text(mileageFormatted(car.currentMileage))
+                    .font(.title.bold())
+                    .foregroundStyle(.white)
+                + Text(" km")
+                    .font(.title.bold())
+                    .foregroundStyle(.white.opacity(0.6))
+                Spacer()
+            }
+            .overlay(alignment: .trailing) {
+                Image(systemName: "pencil")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.3))
+                    .padding(.trailing, 16)
+            }
+            .cardStyle()
         }
-        .cardStyle()
+        .buttonStyle(.plain)
     }
 
     private func mileageFormatted(_ value: Double) -> String {
