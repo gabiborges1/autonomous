@@ -70,12 +70,9 @@ struct HomeView: View {
     @ViewBuilder
     var carSection: some View {
         if let car = currentCar {
-            VStack(spacing: 4) {
-                Image(systemName: "car.side.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 160)
-                    .foregroundStyle(.white.opacity(0.85))
+            VStack(spacing: 6) {
+                CarImageView(brand: car.brand, model: car.model)
+                    .frame(height: 180)
                     .padding(.top, 8)
 
                 Text(car.displayName)
