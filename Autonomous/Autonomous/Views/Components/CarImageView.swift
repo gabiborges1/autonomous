@@ -1,56 +1,57 @@
 import SwiftUI
+import PhotosUI
+import SwiftData
 
 struct CarImageView: View {
-    let brand: String
-    let model: String
+    @Environment(\.modelContext) private var context
+    let car: Car
 
-    @State private var imageURL: URL? = nil
-    @State private var isLoading = true
+    @State private var pickerItem: PhotosPickerItem?
 
     var body: some View {
-        Group {
-            if let url = imageURL {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFit()
-                    case .failure:
-                        placeholder
-                    case .empty:
-                        loadingView
-                    @unknown default:
-                        placeholder
-                    }
-                }
-            } else if isLoading {
-                loadingView
-            } else {
-                placeholder
+        PhotosPicker(selection: $pickerItem, matching: .images) {
+            ZStack(alignment: .bottomTrailing) {
+                carPhoto
+                    .frame(height: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                Image(systemName: "camera.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.appBackground)
+                    .padding(8)
+                    .background(Color.white)
+                    .clipShape(Circle())
+                    .padding(10)
             }
         }
-        .task(id: "\(brand)-\(model)") {
-            isLoading = true
-            imageURL = await CarImageService.fetchImageURL(brand: brand, model: model)
-            isLoading = false
+        .onChange(of: pickerItem) { _, newItem in
+            Task {
+                if let data = try? await newItem?.loadTransferable(type: Data.self) {
+                    car.imageData = data
+                    try? context.save()
+                }
+            }
         }
     }
 
-    private var loadingView: some View {
-        ZStack {
-            Color.appSurface
-            ProgressView()
-                .tint(.white.opacity(0.4))
+    @ViewBuilder
+    private var carPhoto: some View {
+        if let data = car.imageData, let uiImage = UIImage(data: data) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFill()
+        } else {
+            ZStack {
+                Color.appSurface
+                VStack(spacing: 10) {
+                    Image(systemName: "car.side.fill")
+                        .font(.system(size: 64))
+                        .foregroundStyle(.white.opacity(0.15))
+                    Text("Toque para adicionar uma foto")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.3))
+                }
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var placeholder: some View {
-        Image(systemName: "car.side.fill")
-            .resizable()
-            .scaledToFit()
-            .foregroundStyle(.white.opacity(0.2))
-            .padding(24)
     }
 }

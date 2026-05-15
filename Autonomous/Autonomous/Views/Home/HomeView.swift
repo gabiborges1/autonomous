@@ -83,8 +83,7 @@ struct HomeView: View {
     var carSection: some View {
         if let car = currentCar {
             VStack(spacing: 6) {
-                CarImageView(brand: car.brand, model: car.model)
-                    .frame(height: 180)
+                CarImageView(car: car)
                     .padding(.top, 8)
 
                 Text(car.displayName)
