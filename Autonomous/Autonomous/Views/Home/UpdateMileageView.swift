@@ -45,7 +45,7 @@ struct UpdateMileageView: View {
                         if newMileage == nil && !mileageText.isEmpty {
                             Text("A quilometragem não pode ser menor que a atual (\(Int(car.currentMileage)) km)")
                                 .font(.caption)
-                                .foregroundStyle(.healthRed)
+                                .foregroundStyle(Color.healthRed)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal)
                         }
